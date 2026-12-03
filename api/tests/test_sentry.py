@@ -10,6 +10,7 @@ import logging
 from collections.abc import Callable, Iterator
 from typing import Any
 
+import httpx
 import pytest
 
 from app import sentry
@@ -165,7 +166,7 @@ def test_query_string_never_leaves_the_process() -> None:
     assert scrubbed["request"]["url"] == "https://reader.example/api/v1/streams/all/entries"
 
 
-def test_transactions_are_scrubbed_too(
+async def test_transactions_are_scrubbed_too(
     settings: Callable[..., Settings], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """With SENTRY_TRACES_SAMPLE_RATE above 0, every request becomes a transaction.
@@ -177,7 +178,6 @@ def test_transactions_are_scrubbed_too(
     """
     import sentry_sdk
     from fastapi import FastAPI
-    from fastapi.testclient import TestClient
     from sentry_sdk.transport import Transport
 
     sent: list[Any] = []
@@ -201,7 +201,10 @@ def test_transactions_are_scrubbed_too(
         def entries() -> dict[str, str]:
             return {}
 
-        TestClient(app).get("/streams/all/entries?q=private+terms")
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+            response = await client.get("/streams/all/entries?q=private+terms")
+        assert response.status_code == 200
         sentry_sdk.flush()
 
         transactions = [e for e in sent if '"type":"transaction"' in e]
@@ -220,7 +223,7 @@ _TOKEN = "token-value"
 _CLIENT_IP = "203.0.113.9"
 
 
-def test_error_events_carry_no_private_data(
+async def test_error_events_carry_no_private_data(
     settings: Callable[..., Settings], monkeypatch: pytest.MonkeyPatch
 ) -> None:
     """A failing POST sends its stack and route, not what the user sent.
@@ -231,7 +234,6 @@ def test_error_events_carry_no_private_data(
     """
     import sentry_sdk
     from fastapi import FastAPI
-    from fastapi.testclient import TestClient
     from pydantic import BaseModel
     from sentry_sdk.transport import Transport
 
@@ -258,12 +260,16 @@ def test_error_events_carry_no_private_data(
             feed = body.url  # a local the frame would carry
             raise RuntimeError(f"cannot subscribe to {len(feed)}-char url")
 
-        client = TestClient(app, raise_server_exceptions=False, cookies={"session": _COOKIE})
-        client.post(
-            f"/subscriptions?{_QUERY}",
-            json={"url": _FEED_URL},
-            headers={"Authorization": f"Bearer {_TOKEN}", "X-Real-IP": _CLIENT_IP},
-        )
+        transport = httpx.ASGITransport(app=app, raise_app_exceptions=False)
+        async with httpx.AsyncClient(
+            transport=transport, base_url="http://test", cookies={"session": _COOKIE}
+        ) as client:
+            response = await client.post(
+                f"/subscriptions?{_QUERY}",
+                json={"url": _FEED_URL},
+                headers={"Authorization": f"Bearer {_TOKEN}", "X-Real-IP": _CLIENT_IP},
+            )
+        assert response.status_code == 500
         sentry_sdk.flush()
 
         events = [e for e in sent if '"type":"event"' in e]
