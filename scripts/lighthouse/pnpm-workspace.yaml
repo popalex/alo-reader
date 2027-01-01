@@ -1,0 +1,5 @@
+overrides:
+  # @sentry/bundler-plugins (via lighthouse's @sentry/node) still asks for glob ^14.0.3:
+  # GHSA-ph72-6qx5-m2gq (<= 15.0.4) and GHSA-w4g8-mp59-hhc3 (< 15.0.14). Drop this once
+  # it asks for glob >= 15.0.14.
+  '@sentry/bundler-plugins>glob': ^15.0.14
