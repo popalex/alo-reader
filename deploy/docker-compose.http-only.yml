@@ -1,0 +1,9 @@
+# Overlay for the tests that drive the app on http://localhost: publishes port 80 only.
+# The base file publishes 443 too, unused without a host name, and on GitHub's machines
+# another program sometimes holds it, so Caddy's container couldn't start.
+#
+#   docker compose -f deploy/docker-compose.yml -f deploy/docker-compose.http-only.yml up
+services:
+  caddy:
+    ports: !override
+      - "80:80"

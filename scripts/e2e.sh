@@ -15,7 +15,7 @@ cd "$(dirname "$0")/.."
 BASE="http://localhost/api/v1"
 # Its own compose project: the teardown below runs `down -v`, and under the default
 # project name that deleted the database of whatever stack `make up` was running.
-COMPOSE=(docker compose -p alo-e2e -f deploy/docker-compose.yml)
+COMPOSE=(docker compose -p alo-e2e -f deploy/docker-compose.yml -f deploy/docker-compose.http-only.yml)
 
 # AUTH_MODE=none → one auto-provisioned user; both seed_dev and the SPA resolve
 # to it.
