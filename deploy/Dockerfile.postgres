@@ -3,7 +3,7 @@
 # GIN finds matches unordered, so the top-N id-desc sort blows the p95 budget at
 # scale (benchmarked ~166ms p95 at 5M vs ~35ms with RUM). RUM stores the id
 # alongside the tsvector and yields matches in id order (DESIGN.md §4.1).
-FROM postgres:18
+FROM postgres:19
 RUN apt-get update \
  && apt-get install -y --no-install-recommends postgresql-18-rum \
  && rm -rf /var/lib/apt/lists/*
