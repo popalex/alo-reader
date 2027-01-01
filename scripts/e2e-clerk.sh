@@ -36,7 +36,7 @@ done
 export AUTH_MODE=clerk
 BASE="http://localhost/api/v1"
 CLERK_API="https://api.clerk.com/v1"
-COMPOSE=(docker compose -p alo-e2e-clerk -f deploy/docker-compose.yml)
+COMPOSE=(docker compose -p alo-e2e-clerk -f deploy/docker-compose.yml -f deploy/docker-compose.http-only.yml)
 
 RUN="${GITHUB_RUN_ID:-local}-$(date +%s)"
 export E2E_CLERK_EMAIL="alo-e2e-${RUN}+clerk_test@example.com"

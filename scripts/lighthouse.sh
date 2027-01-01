@@ -20,7 +20,7 @@ cd "$(dirname "$0")/.."
 URL="http://localhost/app/"
 # Its own compose project: the teardown below runs `down -v`, and under the default
 # project name that deleted the database of whatever stack `make up` was running.
-COMPOSE=(docker compose -p alo-lighthouse -f deploy/docker-compose.yml)
+COMPOSE=(docker compose -p alo-lighthouse -f deploy/docker-compose.yml -f deploy/docker-compose.http-only.yml)
 MIN_PERF=${LH_MIN_PERF:-90}
 # One run on a shared CI runner swings by about five points on unchanged code (88 to 93
 # across October 2026), so a single score against a budget of 90 failed at random. The
